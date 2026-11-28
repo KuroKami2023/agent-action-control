@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Action Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+    .mesh { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 10% 20%, rgba(99,102,241,0.35), transparent 35%), radial-gradient(circle at 90% 10%, rgba(34,211,238,0.25), transparent 30%), radial-gradient(circle at 50% 85%, rgba(236,72,153,0.22), transparent 35%), linear-gradient(180deg, #020617 0%, #0f172a 100%); animation: meshShift 20s ease-in-out infinite alternate; }
+    @keyframes meshShift { 0% { filter: hue-rotate(0deg); transform: scale(1); } 100% { filter: hue-rotate(20deg); transform: scale(1.05); } }
+    .orb { position: fixed; border-radius: 999px; filter: blur(60px); opacity: 0.55; z-index: -1; animation: float 16s ease-in-out infinite; }
+    .orb.one { width: 420px; height: 420px; background: #6366f1; top: -120px; left: -100px; }
+    .orb.two { width: 500px; height: 500px; background: #22d3ee; bottom: -160px; right: -120px; animation-delay: -6s; }
+    .orb.three { width: 320px; height: 320px; background: #ec4899; top: 40%; left: 62%; animation-delay: -10s; }
+    @keyframes float { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(0,-40px,0) scale(1.1); } }
+    .gradient-text { background: linear-gradient(120deg, #818cf8, #22d3ee, #f472b6); background-size: 200% 200%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradientMove 9s ease-in-out infinite; }
+    @keyframes gradientMove { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    .card { transition: transform 260ms cubic-bezier(0.22,1,0.36,1), box-shadow 260ms cubic-bezier(0.22,1,0.36,1), border-color 260ms ease; }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 24px 60px rgba(99,102,241,0.18); border-color: rgba(99,102,241,0.45); }
+    .result-in { animation: resultIn 420ms cubic-bezier(0.22,1,0.36,1) both; }
+    @keyframes resultIn { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .pulse-ring { animation: pulse 2.6s ease-in-out infinite; }
+    @keyframes pulse { 0% { transform: scale(0.94); opacity: 0.9; } 50% { transform: scale(1.06); opacity: 0.35; } 100% { transform: scale(0.94); opacity: 0.9; } }
+    select, textarea { appearance: none; -webkit-appearance: none; }
+    .dropdown-btn { position: relative; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; }
+    @media (prefers-reduced-motion: reduce) { .mesh, .orb, .gradient-text, .result-in, .pulse-ring { animation: none; } .card { transition: none; } }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen">
+  <div class="mesh"></div>
+  <div class="orb one"></div>
+  <div class="orb two"></div>
+  <div class="orb three"></div>
+
+  <main class="relative max-w-6xl mx-auto px-6 py-12 space-y-8">
+    <header class="glass rounded-3xl p-8 md:p-12 flex flex-col md:flex-row gap-8 items-center shadow-2xl shadow-indigo-950/40">
+      <div class="flex-1 space-y-5">
+        <div class="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-200">
+          <span class="h-2 w-2 rounded-full bg-indigo-400 pulse-ring"></span>
+          Agent Action Control
+        </div>
+        <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.05]">
+          Let AI agents do useful work while keeping <span class="gradient-text">people in control</span>
+        </h1>
+        <p class="text-lg text-slate-300 max-w-2xl">Submit a simulated agent action, see the policy decision, approve or reject sensitive actions, and inspect the audit trail. No real external action occurs.</p>
+      </div>
+      <svg class="w-44 h-44 shrink-0" viewBox="0 0 220 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#818cf8" />
+            <stop offset="100%" stop-color="#22d3ee" />
+          </linearGradient>
+        </defs>
+        <rect x="40" y="55" width="140" height="110" rx="18" fill="none" stroke="url(#g)" stroke-width="10" />
+        <path d="M70 110 L95 135 L150 80" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </header>
+
+    <section class="glass rounded-3xl p-6 md:p-8 space-y-4 shadow-xl shadow-indigo-950/30">
+      <h2 class="text-xl font-semibold">Submit a simulated agent action</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input type="hidden" id="callerSelect" value="" />
+        <div class="relative z-[100]" data-dropdown="callerSelect">
+          <button type="button" class="dropdown-btn bg-slate-900/70 border border-slate-700 rounded-2xl p-4 pr-10 text-left focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/20 outline-none transition w-full">Select caller</button>
+          <div class="dropdown-menu hidden absolute z-[200] mt-2 w-full rounded-2xl border border-slate-700 bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden"></div>
+        </div>
+        <input type="hidden" id="scenarioSelect" value="" />
+        <div class="relative z-[100]" data-dropdown="scenarioSelect">
+          <button type="button" class="dropdown-btn bg-slate-900/70 border border-slate-700 rounded-2xl p-4 pr-10 text-left focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/20 outline-none transition w-full">Select scenario</button>
+          <div class="dropdown-menu hidden absolute z-[200] mt-2 w-full rounded-2xl border border-slate-700 bg-slate-900/95 backdrop-blur-xl shadow-2xl overflow-hidden"></div>
+        </div>
+        <button id="submitBtn" class="bg-gradient-to-r from-indigo-500 to-cyan-500 text-white rounded-2xl px-6 py-4 font-semibold shadow-lg shadow-indigo-500/30">Submit action</button>
+      </div>
+      <textarea id="argsText" class="w-full h-32 bg-slate-900/70 border border-slate-700 rounded-2xl p-4 text-sm font-mono focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/20 outline-none transition" placeholder="Arguments as JSON"></textarea>
+      <p id="requestStatus" class="text-sm text-slate-300"></p>
+      <div id="requestResult" class="space-y-2"></div>
+    </section>
+
+    <section class="glass rounded-3xl p-6 md:p-8 space-y-4 shadow-xl shadow-indigo-950/30">
+      <h2 class="text-xl font-semibold">Pending approvals</h2>
+      <div id="approvals" class="space-y-3"></div>
+    </section>
+
+    <section class="glass rounded-3xl p-6 md:p-8 space-y-4 shadow-xl shadow-indigo-950/30">
+      <h2 class="text-xl font-semibold">Audit history</h2>
+      <div id="audits" class="space-y-2 text-sm"></div>
+    </section>
+  </main>
+
+  <script>
+    const requestStatus = document.getElementById('requestStatus');
+    const requestResult = document.getElementById('requestResult');
+    const approvalsEl = document.getElementById('approvals');
+    const auditsEl = document.getElementById('audits');
+
+    const scenarios = [
+      { id: 'read', label: 'Read a document (auto-allowed)', callerRole: 'viewer', toolId: 'read-document', operation: 'read', args: { documentId: 'policies' } },
+      { id: 'email', label: 'Send simulated email (approval required)', callerRole: 'operator', toolId: 'send-email', operation: 'send', args: { to: 'team@example.com', subject: 'Status update', body: 'All systems normal.' } },
+      { id: 'update', label: 'Update a record (approval required)', callerRole: 'operator', toolId: 'update-record', operation: 'update', args: { recordId: 'cust-42', status: 'active' } },
+      { id: 'delete', label: 'Delete a file (high risk)', callerRole: 'admin', toolId: 'delete-file', operation: 'delete', args: { path: '/tmp/sample.txt' } },
+      { id: 'unauthorized', label: 'Unauthorized delete as viewer', callerRole: 'viewer', toolId: 'delete-file', operation: 'delete', args: { path: '/tmp/sample.txt' } },
+    ];
+
+    let callers = [];
+    let tools = [];
+
+    async function load() {
+      const [callersRes, toolsRes] = await Promise.all([
+        fetch('/api/callers'),
+        fetch('/api/tools'),
+      ]);
+      callers = (await callersRes.json()).callers;
+      tools = (await toolsRes.json()).tools;
+
+      function populateDropdown(id, items, labelFn, defaultIndex) {
+        const wrapper = document.querySelector(`[data-dropdown="${id}"]`);
+        const hidden = document.getElementById(id);
+        const button = wrapper.querySelector('.dropdown-btn');
+        const menu = wrapper.querySelector('.dropdown-menu');
+        menu.innerHTML = '';
+        items.forEach((item, index) => {
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'dropdown-option w-full text-left px-4 py-3 hover:bg-indigo-500/20 transition';
+          option.dataset.value = item.id || item;
+          option.textContent = labelFn(item);
+          option.addEventListener('click', () => {
+            hidden.value = option.dataset.value;
+            button.textContent = labelFn(item);
+            menu.classList.add('hidden');
+            if (menu._home && menu.parentElement === document.body) menu._home.appendChild(menu);
+            if (id === 'scenarioSelect') {
+              const scenario = scenarios.find((s) => s.id === hidden.value);
+              document.getElementById('argsText').value = JSON.stringify(scenario.args, null, 2);
+              const caller = callers.find((c) => c.role === scenario.callerRole);
+              if (caller) {
+                document.getElementById('callerSelect').value = caller.id;
+                const callerWrapper = document.querySelector('[data-dropdown="callerSelect"]');
+                callerWrapper.querySelector('.dropdown-btn').textContent = `${caller.name} (${caller.role})`;
+              }
+            }
+          });
+          menu.appendChild(option);
+        });
+        if (items.length) {
+          hidden.value = (items[defaultIndex].id || items[defaultIndex]);
+          button.textContent = labelFn(items[defaultIndex]);
+        }
+      }
+
+      populateDropdown('callerSelect', callers, (caller) => `${caller.name} (${caller.role})`, 0);
+      populateDropdown('scenarioSelect', scenarios, (scenario) => scenario.label, 0);
+
+      const scenario = scenarios[0];
+      document.getElementById('argsText').value = JSON.stringify(scenario.args, null, 2);
+
+      document.querySelectorAll('[data-dropdown]').forEach((wrapper) => {
+        const button = wrapper.querySelector('.dropdown-btn');
+        const menu = wrapper.querySelector('.dropdown-menu');
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          document.querySelectorAll('.dropdown-menu').forEach((m) => {
+            if (m !== menu) m.classList.add('hidden');
+          });
+          const willOpen = menu.classList.contains('hidden');
+          if (willOpen) {
+            if (!menu._home) menu._home = wrapper;
+            document.body.appendChild(menu);
+            const rect = button.getBoundingClientRect();
+            menu.style.position = 'fixed';
+            menu.style.top = `${rect.bottom + 8}px`;
+            menu.style.left = `${rect.left}px`;
+            menu.style.width = `${rect.width}px`;
+            menu.style.zIndex = '9999';
+          }
+          menu.classList.toggle('hidden');
+        });
+      });
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.dropdown-menu').forEach((menu) => {
+          menu.classList.add('hidden');
+          if (menu._home && menu.parentElement === document.body) menu._home.appendChild(menu);
+        });
+      });
+      window.addEventListener('scroll', () => {
+        document.querySelectorAll('.dropdown-menu').forEach((menu) => menu.classList.add('hidden'));
+      }, true);
+
+      await refreshApprovals();
+      await refreshAudits();
+    }
+
+    async function submit() {
+      requestStatus.textContent = 'Submitting...';
+      requestResult.innerHTML = '';
+      const scenario = scenarios.find((item) => item.id === document.getElementById('scenarioSelect').value);
+      const callerId = document.getElementById('callerSelect').value;
+      let args;
+      try {
+        args = JSON.parse(document.getElementById('argsText').value || '{}');
+      } catch (error) {
+        requestStatus.textContent = 'Arguments must be valid JSON.';
+        return;
+      }
+      const res = await fetch('/api/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callerId, toolId: scenario.toolId, operation: scenario.operation, args }),
+      });
+      const data = await res.json();
+      if (!res.ok) { requestStatus.textContent = data.error || 'Request failed'; return; }
+      requestStatus.textContent = data.reason;
+      const card = document.createElement('div');
+      card.className = 'glass rounded-2xl p-4 result-in';
+      card.innerHTML = `
+        <div class="flex justify-between gap-3">
+          <span class="font-semibold">${data.status.replace(/_/g, ' ')}</span>
+          <span class="text-xs text-slate-400">${data.requestId}</span>
+        </div>
+        <p class="text-sm text-slate-300">${data.reason}</p>
+        ${data.result ? `<pre class="text-xs text-emerald-300 mt-2">${JSON.stringify(data.result, null, 2)}</pre>` : ''}
+        ${data.approvalId ? `<p class="text-xs text-amber-300 mt-2">Approval ID: ${data.approvalId}</p>` : ''}
+      `;
+      requestResult.appendChild(card);
+      await refreshApprovals();
+      await refreshAudits();
+    }
+
+    async function refreshApprovals() {
+      const res = await fetch('/api/approvals');
+      const data = await res.json();
+      approvalsEl.innerHTML = '';
+      const pending = (data.approvals || []).filter((approval) => approval.status === 'pending');
+      if (pending.length === 0) {
+        approvalsEl.innerHTML = '<p class="text-slate-400 text-sm">No pending approvals.</p>';
+        return;
+      }
+      pending.forEach((approval) => {
+        const card = document.createElement('div');
+        card.className = 'glass rounded-2xl p-4 space-y-3 result-in';
+        card.innerHTML = `
+          <div class="flex justify-between gap-3">
+            <span class="font-semibold text-amber-300">Pending approval</span>
+            <span class="text-xs text-slate-400">${approval.approvalId}</span>
+          </div>
+          <p class="text-sm text-slate-300">Request: ${approval.requestId}</p>
+          <div class="flex gap-2">
+            <button data-approve="${approval.approvalId}" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2 text-sm font-medium">Approve</button>
+            <button data-reject="${approval.approvalId}" class="bg-rose-600 hover:bg-rose-500 text-white rounded-xl px-4 py-2 text-sm font-medium">Reject</button>
+            <button data-execute="${approval.approvalId}" class="bg-slate-700 hover:bg-slate-600 text-white rounded-xl px-4 py-2 text-sm font-medium">Execute if approved</button>
+          </div>
+        `;
+        approvalsEl.appendChild(card);
+      });
+
+      approvalsEl.querySelectorAll('[data-approve]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          await fetch('/api/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ approvalId: button.dataset.approve, decidedBy: 'human' }) });
+          await refreshApprovals();
+          await refreshAudits();
+        });
+      });
+      approvalsEl.querySelectorAll('[data-reject]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          await fetch('/api/reject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ approvalId: button.dataset.reject, decidedBy: 'human' }) });
+          await refreshApprovals();
+          await refreshAudits();
+        });
+      });
+      approvalsEl.querySelectorAll('[data-execute]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          const res = await fetch('/api/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ approvalId: button.dataset.execute }) });
+          const data = await res.json();
+          requestStatus.textContent = data.reason || data.error || 'Execution finished';
+          const card = document.createElement('div');
+          card.className = 'glass rounded-2xl p-4 result-in';
+          card.innerHTML = `<span class="font-semibold">${data.status}</span><p class="text-sm text-slate-300">${data.reason || ''}</p>${data.result ? `<pre class="text-xs text-emerald-300 mt-2">${JSON.stringify(data.result, null, 2)}</pre>` : ''}`;
+          requestResult.prepend(card);
+          await refreshApprovals();
+          await refreshAudits();
+        });
+      });
+    }
+
+    async function refreshAudits() {
+      const res = await fetch('/api/audits');
+      const data = await res.json();
+      auditsEl.innerHTML = '';
+      (data.audits || []).slice().reverse().forEach((audit) => {
+        const item = document.createElement('div');
+        item.className = 'glass rounded-2xl p-3 result-in';
+        item.innerHTML = `
+          <div class="flex justify-between gap-3">
+            <span class="font-medium">${audit.decision.toUpperCase()} - ${audit.toolId}</span>
+            <span class="text-xs text-slate-400">${new Date(audit.timestamp).toLocaleTimeString()}</span>
+          </div>
+          <p class="text-xs text-slate-400">${audit.reason}</p>
+          <p class="text-xs text-slate-500">Execution: ${audit.executionResult} | Approval: ${audit.approvalStatus}</p>
+        `;
+        auditsEl.appendChild(item);
+      });
+      if ((data.audits || []).length === 0) {
+        auditsEl.innerHTML = '<p class="text-slate-400 text-sm">No audit records yet.</p>';
+      }
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', submit);
+    load();
+  </script>
+</body>
+</html>
